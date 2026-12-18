@@ -1,0 +1,56 @@
+rules_version = '2';
+// Security rules for the PBB fan vote. These are what actually enforce "one vote per account in each poll":
+// the page can be tampered with, these rules can't.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Votes close Dec 19, 2026, 1:15 PM Qatar time (10:15 UTC = 6:15 PM Philippines).
+    // The number is that moment in milliseconds. To close right away, replace the whole line's body with: return false;
+    function votingOpen() { return request.time < timestamp.value(1797675300000); }
+
+    // Polls and their candidate ids. Must match public/config.js.
+    function choices() {
+      return {
+        'kapamilya': ['primo', 'daniela', 'race'],
+        'kapuso': ['bela', 'lexi', 'ronnie']
+      };
+    }
+
+    function tallyPath(poll, key) { return /databases/$(database)/documents/polls/$(poll)/tally/$(key); }
+    function votePath(poll, uid) { return /databases/$(database)/documents/polls/$(poll)/votes/$(uid); }
+    function countBefore(poll, key) { return exists(tallyPath(poll, key)) ? get(tallyPath(poll, key)).data.n : 0; }
+    function signedInWithGoogle() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    match /polls/{poll} {
+      // One document per voter per poll, keyed by account id. Created once, never changed or deleted.
+      match /votes/{uid} {
+        allow get: if request.auth != null && request.auth.uid == uid;
+        allow create: if votingOpen()
+          && signedInWithGoogle()
+          && request.auth.uid == uid
+          && poll in choices()
+          && request.resource.data.keys().hasOnly(['c', 's', 't'])
+          && request.resource.data.c in choices()[poll]
+          && request.resource.data.s is string
+          && request.resource.data.s.matches('[0-9]')
+          && request.resource.data.t == request.time
+          // the matching counter must go up by exactly 1 in the same write
+          && getAfter(tallyPath(poll, request.resource.data.c + '_' + request.resource.data.s)).data.n
+               == countBefore(poll, request.resource.data.c + '_' + request.resource.data.s) + 1;
+      }
+
+      // Public vote counters, split into 10 shards per candidate so busy nights don't jam.
+      match /tally/{key} {
+        allow read: if true;
+        allow create, update: if signedInWithGoogle()
+          && !exists(votePath(poll, request.auth.uid))
+          && existsAfter(votePath(poll, request.auth.uid))
+          && key == getAfter(votePath(poll, request.auth.uid)).data.c + '_' + getAfter(votePath(poll, request.auth.uid)).data.s
+          && request.resource.data.keys().hasOnly(['n'])
+          && request.resource.data.n == (resource == null ? 0 : resource.data.n) + 1;
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PBB fan vote</title>
+<meta name="claude:search" content="A fan voting page with two separate save votes, one per house, where people pick one nominated housemate in each. Each choice shows a photo, a vote button and a live vote count with a percentage bar. Bold violet and coral reality-TV styling, one vote per signed-in account, similar to a TV show save poll.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f2ff,#120726);--band:#2b0b63;--card:light-dark(#fff,#1f0f3d);--ink:light-dark(#1b1033,#f3eeff);--mute:light-dark(#5c5375,#b9add6);--acc:#ff4d6d;--gold:#ffd23f;--line:light-dark(#e4dcf7,#35225c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400}
+header{background:radial-gradient(120% 140% at 85% 0%,#7a1fa8 0,#2b0b63 55%,#16053a 100%);color:#fff;padding:28px 16px 34px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{display:inline-block;background:var(--gold);color:#1b1033;font-weight:700;font-size:13px;padding:3px 10px;border-radius:99px}
+h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:12px 0 6px}
+header p{margin:0;color:#e8defc;max-width:60ch}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:18px;align-items:end}
+.stats b{display:block;font-family:"Archivo Black",sans-serif;font-size:30px;line-height:1.1;font-weight:400}
+.stats span{font-size:13px;color:#cfc2ee}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:-20px auto 20px;max-width:1100px;position:relative;box-shadow:0 8px 24px #2b0b6322}
+.bar p{margin:0;font-size:15px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:44px;padding:0 18px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.5}
+.btn{background:var(--acc);color:#fff}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.gbtn{background:#fff;color:#1f1f1f;border:1px solid #dadce0;display:inline-flex;gap:10px;align-items:center}
+main{padding:0 16px 40px}
+.jump{display:flex;gap:10px;flex-wrap:wrap;max-width:1100px;margin:0 auto 6px}
+.jump a{flex:1;text-align:center;font-weight:700;text-decoration:none;color:#fff;background:var(--acc);border-radius:12px;padding:10px 14px;min-height:44px}
+.poll{max-width:1100px;margin:0 auto;padding-top:22px}
+.poll+.poll{margin-top:18px;border-top:1px solid var(--line)}
+.phd{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin-bottom:12px}
+.phd h2{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.05;color:var(--acc)}
+.phd span{color:var(--mute);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:10px;max-width:720px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.card.mine{border:3px solid var(--acc)}
+.ph{aspect-ratio:4/5;background:var(--acc);position:relative;display:grid;place-items:center}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph .ini{font-family:"Archivo Black",sans-serif;font-size:clamp(40px,9vw,64px);color:#fff;opacity:.9}
+.ph .rank{position:absolute;top:10px;left:10px;background:#000a;color:#fff;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px}
+.ph .you{position:absolute;top:10px;right:10px;background:var(--acc);color:#fff;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px}
+.body{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h2{margin:0;font-size:clamp(18px,4.5vw,22px);line-height:1.1}
+.card.mine .btn{opacity:1;background:var(--band)}
+.card .fill{background:var(--acc)}
+.tag{font-size:13px;color:var(--mute)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.num{font-size:clamp(20px,5vw,26px)}
+.pct{font-weight:700;color:var(--acc)}
+.track{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.fill{height:100%;background:linear-gradient(90deg,var(--acc),#ff9a3c);width:0;transition:width .6s ease}
+.card .btn{margin-top:auto;width:100%;padding:0 8px;font-size:15px;line-height:1.15}
+.row{flex-wrap:wrap}
+@media(max-width:520px){.body{padding:10px 8px}.ph .rank,.ph .you{font-size:12px;top:6px}.ph .rank{left:6px}.ph .you{right:6px}}
+.note{max-width:1100px;margin:22px auto 0;font-size:13px;color:var(--mute)}
+.demo{background:var(--gold);color:#1b1033;font-size:14px;font-weight:600;text-align:center;padding:8px 16px}
+.msg{min-height:1.5em;max-width:1100px;margin:0 auto 12px;font-weight:600;color:var(--acc)}
+dialog{border:0;border-radius:18px;padding:22px;max-width:360px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0b0320b3}
+dialog h3{margin:0 0 6px;font-size:20px}
+dialog p{margin:0 0 18px;color:var(--mute)}
+dialog .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="demo" id="demo" hidden>Demo mode: sample numbers, and your vote is saved only in this browser.</div>
+<header>
+  <div class="wrap">
+    <span class="kicker" id="sub">Fan vote</span>
+    <h1 id="title">Vote to save</h1>
+    <p id="q">Pick the housemate you want to save. One vote per account.</p>
+    <div class="stats">
+      <div><b id="total">0</b><span>votes so far</span></div>
+      <div><b id="close">Open</b><span id="closeLbl">voting</span></div>
+    </div>
+  </div>
+</header>
+<div style="padding:0 16px"><div class="bar" id="who"><p>Loading…</p></div></div>
+<main>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  <div id="polls"></div>
+  <p class="note" id="disc"></p>
+</main>
+<dialog id="dlg">
+  <h3 id="dlgT">Save this housemate?</h3>
+  <p id="dlgP">You can only vote once, and you can't change it later.</p>
+  <div class="acts"><button class="ghost" id="no">Cancel</button><button class="btn" id="yes">Yes, vote</button></div>
+</dialog>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
